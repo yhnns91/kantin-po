@@ -8,7 +8,7 @@ Aplikasi web berbasis kontainer untuk memesan menu kantin sebelum jam istirahat,
 **pipeline Jenkins CI/CD** yang dipicu otomatis oleh **GitHub Webhook**.
 
 - Repository GitHub: https://github.com/yhnns91/kantin-po
-- Video demo (6–8 menit): diunggah melalui LMS `<link video>` <!-- TODO: isi setelah video diunggah -->
+- Video demo (6–8 menit): diunggah melalui LMS LMS `<link video>` <!-- TODO: isi setelah video diunggah -->
 
 ---
 
