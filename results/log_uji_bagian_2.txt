@@ -1,0 +1,46 @@
+Uji lengkap kantin-po | bagian: 2 | Wed, Dec 23, 2026 12:01:30 PM
+
+==================================================================
+ 2. CRUD, ALUR STATUS, VALIDASI & KODE HTTP
+==================================================================
+[LULUS] GET /menu (8 menu)                           harap 200, dapat 200 | {"container_id":"1b34fd2fbd82","data":[{"availability":"Tersedia","category":"Camilan","id":5,"name":"Tahu Crispy Lada Garam","price":10000},{"availability":"Tersedia","c
+        jumlah menu: 8
+[LULUS] GET /orders                                  harap 200, dapat 200 | {"container_id":"1b34fd2fbd82","data":[{"created_at":"2026-12-23T04:47:12.884420+00:00","customer_name":"Uji Otomatis","id":3,"menu_category":"Makanan","menu_id":3,"menu_
+--- CREATE (POST /orders) ---
+[LULUS] POST pesanan valid                           harap 201, dapat 201 | {"container_id":"76316ccc4775","data":{"created_at":"2026-12-23T05:01:33.738863+00:00","customer_name":"Uji Otomatis","id":5,"menu_category":"Makanan","menu_id":3,"menu_n
+        ID pesanan 'Uji Otomatis' = 5
+[LULUS] POST tanpa body JSON                         harap 400, dapat 400 | {"container_id":"1b34fd2fbd82","error":"Body harus berupa JSON object."}
+[LULUS] POST field wajib kosong                      harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"Nama pemesan, NIM, dan jam ambil wajib diisi."}
+[LULUS] POST quantity desimal (2.5)                  harap 400, dapat 400 | {"container_id":"1b34fd2fbd82","error":"menu_id dan quantity harus berupa bilangan bulat."}
+[LULUS] POST quantity boolean (true)                 harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"menu_id dan quantity harus berupa bilangan bulat."}
+[LULUS] POST quantity 0                              harap 400, dapat 400 | {"container_id":"1b34fd2fbd82","error":"Jumlah porsi harus antara 1 sampai 20."}
+[LULUS] POST quantity 21 (maks 20)                   harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"Jumlah porsi harus antara 1 sampai 20."}
+[LULUS] POST NIM berisi huruf                        harap 400, dapat 400 | {"container_id":"1b34fd2fbd82","error":"NIM harus berupa 8 sampai 15 digit angka."}
+[LULUS] POST jam ambil bukan HH:MM                   harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"Jam ambil harus berformat HH:MM, misalnya 12:00."}
+[LULUS] POST jam ambil 06:00 (di luar jam buka)      harap 400, dapat 400 | {"container_id":"1b34fd2fbd82","error":"Jam ambil harus di antara 07:30 dan 16:00."}
+[LULUS] POST menu tidak ada (999)                    harap 404, dapat 404 | {"container_id":"76316ccc4775","error":"Menu tidak ditemukan."}
+--- READ dengan filter ---
+[LULUS] GET /orders?status=Diterima                  harap 200, dapat 200 | {"container_id":"1b34fd2fbd82","data":[{"created_at":"2026-12-23T05:01:33.738863+00:00","customer_name":"Uji Otomatis","id":5,"menu_category":"Makanan","menu_id":3,"menu_
+[LULUS] GET /orders?status=Salah (filter invalid)    harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"Filter status tidak valid. Pilih salah satu: Diterima, Dimasak, Siap Diambil."}
+--- UPDATE alur status pesanan #5 ---
+[LULUS] PUT lompat Diterima->Siap Diambil            harap 400, dapat 400 | {"container_id":"1b34fd2fbd82","error":"Transisi 'Diterima' -> 'Siap Diambil' tidak diizinkan. Status berikutnya yang valid: 'Dimasak'."}
+[LULUS] PUT status tidak dikenal (Selesai)           harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"Status tidak valid. Pilih salah satu: Diterima, Dimasak, Siap Diambil."}
+[LULUS] PUT Diterima->Dimasak                        harap 200, dapat 200 | {"container_id":"1b34fd2fbd82","data":{"created_at":"2026-12-23T05:01:33.738863+00:00","customer_name":"Uji Otomatis","id":5,"menu_category":"Makanan","menu_id":3,"menu_n
+[LULUS] PUT mundur Dimasak->Diterima                 harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"Transisi 'Dimasak' -> 'Diterima' tidak diizinkan. Status berikutnya yang valid: 'Siap Diambil'."}
+[LULUS] PATCH Dimasak->Siap Diambil                  harap 200, dapat 200 | {"container_id":"1b34fd2fbd82","data":{"created_at":"2026-12-23T05:01:33.738863+00:00","customer_name":"Uji Otomatis","id":5,"menu_category":"Makanan","menu_id":3,"menu_n
+[LULUS] PUT setelah status akhir                     harap 400, dapat 400 | {"container_id":"76316ccc4775","error":"Pesanan sudah berstatus 'Siap Diambil' (status akhir) dan tidak dapat diubah."}
+[LULUS] PUT pesanan tidak ada (9999)                 harap 404, dapat 404 | {"container_id":"1b34fd2fbd82","error":"Pesanan tidak ditemukan."}
+--- DELETE ---
+        pesanan sementara dibuat, ID = 6
+[LULUS] DELETE pesanan #6                            harap 200, dapat 200 | {"container_id":"1b34fd2fbd82","message":"Pesanan #6 berhasil dihapus."}
+[LULUS] DELETE pesanan yang sama lagi                harap 404, dapat 404 | {"container_id":"76316ccc4775","error":"Pesanan tidak ditemukan."}
+--- Penanganan error HTTP ---
+[LULUS] GET rute tidak ada (/api/tidak-ada)          harap 404, dapat 404 | {"container_id":"1b34fd2fbd82","error":"The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again."}
+[LULUS] POST /menu (method tidak diizinkan)          harap 405, dapat 405 | {"container_id":"76316ccc4775","error":"The method is not allowed for the requested URL."}
+
+==================================================================
+ RINGKASAN
+==================================================================
+Pemeriksaan LULUS: 26
+Pemeriksaan GAGAL: 0
+Log lengkap: results/log_uji_bagian_2.txt

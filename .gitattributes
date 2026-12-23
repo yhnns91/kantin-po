@@ -1,0 +1,4 @@
+# Paksa akhir baris LF agar script .sh & Jenkinsfile tidak rusak di Windows
+* text=auto eol=lf
+*.png binary
+*.jpg binary

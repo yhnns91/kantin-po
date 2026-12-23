@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.env
+results/*
+!results/.gitkeep
+!results/tabel_k6.md
+!results/summary_replika*.json
+!results/laporan_replika*.html
+.vscode/
+results/.respon_sementara.tmp
+results/ngrok.log
+!results/log_uji_*.txt

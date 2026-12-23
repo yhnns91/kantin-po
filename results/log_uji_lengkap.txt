@@ -1,0 +1,1534 @@
+Uji lengkap kantin-po | bagian: 1 2 3 4 5 6 | Wed, Dec 23, 2026 11:47:10 AM
+
+==================================================================
+ 1. STATUS STACK
+==================================================================
+Wed, Dec 23, 2026 11:47:10 AM
+Docker host: 12 CPU, RAM 8131465216 byte, OS Docker Desktop (containerized)
+NAME                  IMAGE                      COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+kantin-po-backend-1   kantin-po-backend:latest   "sh -c 'exec gunicor…"   backend   17 minutes ago   Up 17 minutes (healthy)   5000/tcp
+kantin-po-backend-2   kantin-po-backend:latest   "sh -c 'exec gunicor…"   backend   17 minutes ago   Up 17 minutes (healthy)   5000/tcp
+kantin-po-nginx-1     kantin-po-nginx:latest     "/docker-entrypoint.…"   nginx     17 minutes ago   Up 17 minutes             0.0.0.0:8088->80/tcp, [::]:8088->80/tcp
+[LULUS] GET /health lewat Nginx                      harap 200, dapat 200 | 
+
+==================================================================
+ 2. CRUD, ALUR STATUS, VALIDASI & KODE HTTP
+==================================================================
+[LULUS] GET /menu (8 menu)                           harap 200, dapat 200 | 
+        jumlah menu: 8
+[LULUS] GET /orders                                  harap 200, dapat 200 | 
+--- CREATE (POST /orders) ---
+[LULUS] POST pesanan valid                           harap 201, dapat 201 | 
+        ID pesanan 'Uji Otomatis' = tidak ditemukan
+[LULUS] POST tanpa body JSON                         harap 400, dapat 400 | 
+[LULUS] POST field wajib kosong                      harap 400, dapat 400 | 
+[LULUS] POST quantity desimal (2.5)                  harap 400, dapat 400 | 
+[LULUS] POST quantity boolean (true)                 harap 400, dapat 400 | 
+[LULUS] POST quantity 0                              harap 400, dapat 400 | 
+[LULUS] POST quantity 21 (maks 20)                   harap 400, dapat 400 | 
+[LULUS] POST NIM berisi huruf                        harap 400, dapat 400 | 
+[LULUS] POST jam ambil bukan HH:MM                   harap 400, dapat 400 | 
+[LULUS] POST jam ambil 06:00 (di luar jam buka)      harap 400, dapat 400 | 
+[LULUS] POST menu tidak ada (999)                    harap 404, dapat 404 | 
+--- READ dengan filter ---
+[LULUS] GET /orders?status=Diterima                  harap 200, dapat 200 | 
+[LULUS] GET /orders?status=Salah (filter invalid)    harap 400, dapat 400 | 
+[LULUS] PUT pesanan tidak ada (9999)                 harap 404, dapat 404 | 
+--- DELETE ---
+        pesanan sementara dibuat, ID = 4
+[LULUS] DELETE pesanan #4                            harap 200, dapat 200 | 
+[LULUS] DELETE pesanan yang sama lagi                harap 404, dapat 404 | 
+--- Penanganan error HTTP ---
+[LULUS] GET rute tidak ada (/api/tidak-ada)          harap 404, dapat 404 | 
+[LULUS] POST /menu (method tidak diizinkan)          harap 405, dapat 405 | 
+
+==================================================================
+ 3. DISTRIBUSI ROUND ROBIN (2 REPLIKA)
+==================================================================
+Replika terlihat lewat Nginx: 2
+Mengirim 12 request ke http://localhost:8088/health
+Request 1 -> dilayani kontainer fd2013f5c91c
+Request 2 -> dilayani kontainer 247ae8ac9170
+Request 3 -> dilayani kontainer fd2013f5c91c
+Request 4 -> dilayani kontainer 247ae8ac9170
+Request 5 -> dilayani kontainer fd2013f5c91c
+Request 6 -> dilayani kontainer 247ae8ac9170
+Request 7 -> dilayani kontainer fd2013f5c91c
+Request 8 -> dilayani kontainer 247ae8ac9170
+Request 9 -> dilayani kontainer fd2013f5c91c
+Request 10 -> dilayani kontainer 247ae8ac9170
+Request 11 -> dilayani kontainer fd2013f5c91c
+Request 12 -> dilayani kontainer 247ae8ac9170
+-----------------------------------------
+Ringkasan (jumlah request per kontainer):
+      6 247ae8ac9170
+      6 fd2013f5c91c
+[LULUS] Round Robin ke >= 2 replika (2 replika menjawab)
+
+==================================================================
+ 4. SCALE-OUT 2 -> 3 REPLIKA TANPA RESTART NGINX
+==================================================================
+Nginx mulai berjalan sejak: 2026-12-23T04:29:43.582315575Z
+ Container kantin-po-backend-1 Running 
+ Container kantin-po-backend-2 Running 
+ Container kantin-po-nginx-1 Running 
+ Container kantin-po-backend-3 Creating 
+ Container kantin-po-backend-3 Created 
+ Container kantin-po-backend-3 Starting 
+ Container kantin-po-backend-3 Started 
+NAME                  IMAGE                      COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+kantin-po-backend-1   kantin-po-backend:latest   "sh -c 'exec gunicor…"   backend   17 minutes ago   Up 17 minutes (healthy)   5000/tcp
+kantin-po-backend-2   kantin-po-backend:latest   "sh -c 'exec gunicor…"   backend   17 minutes ago   Up 17 minutes (healthy)   5000/tcp
+kantin-po-backend-3   kantin-po-backend:latest   "sh -c 'exec gunicor…"   backend   8 seconds ago    Up 7 seconds (healthy)    5000/tcp
+kantin-po-nginx-1     kantin-po-nginx:latest     "/docker-entrypoint.…"   nginx     17 minutes ago   Up 17 minutes             0.0.0.0:8088->80/tcp, [::]:8088->80/tcp
+Mengirim 12 request ke http://localhost:8088/health
+Request 1 -> dilayani kontainer fd2013f5c91c
+Request 2 -> dilayani kontainer 08b5aeb944e5
+Request 3 -> dilayani kontainer 247ae8ac9170
+Request 4 -> dilayani kontainer fd2013f5c91c
+Request 5 -> dilayani kontainer 08b5aeb944e5
+Request 6 -> dilayani kontainer 247ae8ac9170
+Request 7 -> dilayani kontainer fd2013f5c91c
+Request 8 -> dilayani kontainer 08b5aeb944e5
+Request 9 -> dilayani kontainer 247ae8ac9170
+Request 10 -> dilayani kontainer fd2013f5c91c
+Request 11 -> dilayani kontainer 08b5aeb944e5
+Request 12 -> dilayani kontainer 247ae8ac9170
+-----------------------------------------
+Ringkasan (jumlah request per kontainer):
+      4 08b5aeb944e5
+      4 247ae8ac9170
+      4 fd2013f5c91c
+Nginx mulai berjalan sejak: 2026-12-23T04:29:43.582315575Z
+[LULUS] Nginx mengenali 3 replika (3 replika menjawab)
+[LULUS] Nginx tidak di-restart saat scale-out 
+
+==================================================================
+ 5. DATA IMMUNITY (docker rm -f SEMUA backend)
+==================================================================
+Jumlah pesanan SEBELUM: 2
+"customer_name":"Uji Otomatis","id":3,"menu_id":3,"menu_name":"Mie Tek-Tek Kuah","nim":"101012300333","pickup_time":"11:45","quantity":2,"status":"Diterima"
+"customer_name":"Uji Curl","id":2,"menu_id":2,"menu_name":"Ayam Geprek Sambal Bawang","nim":"101012300222","pickup_time":"12:30","quantity":1,"status":"Diterima"
+Menghapus paksa kontainer backend:
+08b5aeb944e5
+fd2013f5c91c
+247ae8ac9170
+NAME                IMAGE                    COMMAND                  SERVICE   CREATED          STATUS          PORTS
+kantin-po-nginx-1   kantin-po-nginx:latest   "/docker-entrypoint.…"   nginx     17 minutes ago   Up 17 minutes   0.0.0.0:8088->80/tcp, [::]:8088->80/tcp
+Request saat backend tidak ada -> HTTP 504 (502/503 = memang tidak ada backend)
+ Container kantin-po-nginx-1 Running 
+ Container kantin-po-backend-2 Creating 
+ Container kantin-po-backend-1 Creating 
+ Container kantin-po-backend-2 Created 
+ Container kantin-po-backend-1 Created 
+ Container kantin-po-backend-1 Starting 
+ Container kantin-po-backend-1 Started 
+ Container kantin-po-backend-2 Starting 
+ Container kantin-po-backend-2 Started 
+NAME                  IMAGE                      COMMAND                  SERVICE   CREATED          STATUS                            PORTS
+kantin-po-backend-1   kantin-po-backend:latest   "sh -c 'exec gunicor…"   backend   4 seconds ago    Up 3 seconds (health: starting)   5000/tcp
+kantin-po-backend-2   kantin-po-backend:latest   "sh -c 'exec gunicor…"   backend   4 seconds ago    Up 3 seconds (health: starting)   5000/tcp
+kantin-po-nginx-1     kantin-po-nginx:latest     "/docker-entrypoint.…"   nginx     18 minutes ago   Up 17 minutes                     0.0.0.0:8088->80/tcp, [::]:8088->80/tcp
+Jumlah pesanan SESUDAH: 2
+Volume canteen-orders-data | driver local | dibuat 2026-12-23T04:29:42Z
+[LULUS] Data tetap utuh setelah docker rm -f (2 -> 2 pesanan)
+
+==================================================================
+ 6. UJI BEBAN k6: 1 vs 2 vs 3 REPLIKA
+==================================================================
+>>> Skenario 1 replika (mulai 11:47:43)
+== [1/3] Scale backend menjadi 1 replika ==
+ Image kantin-po-backend:latest Building 
+ Image kantin-po-nginx:latest Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.02kB done
+#1 DONE 0.0s
+
+#2 [nginx internal] load build definition from Dockerfile
+#2 transferring dockerfile: 343B 0.0s done
+#2 DONE 0.0s
+
+#3 [backend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 558B done
+#3 DONE 0.0s
+
+#4 [backend internal] load metadata for docker.io/library/python:3.12-slim
+#4 ...
+
+#5 [nginx internal] load metadata for docker.io/library/nginx:1.29-alpine
+#5 DONE 3.6s
+
+#4 [backend internal] load metadata for docker.io/library/python:3.12-slim
+#4 DONE 3.6s
+
+#6 [nginx internal] load .dockerignore
+#6 transferring context: 77B done
+#6 DONE 0.0s
+
+#7 [backend internal] load .dockerignore
+#7 transferring context: 64B done
+#7 DONE 0.0s
+
+#8 [nginx internal] load build context
+#8 transferring context: 203B done
+#8 DONE 0.0s
+
+#9 [nginx 1/3] FROM docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+#9 resolve docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de 0.0s done
+#9 DONE 0.0s
+
+#10 [backend 1/6] FROM docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+#10 resolve docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 0.0s done
+#10 DONE 0.0s
+
+#11 [nginx 2/3] COPY nginx/nginx.conf /etc/nginx/nginx.conf
+#11 CACHED
+
+#12 [nginx 3/3] COPY frontend/ /usr/share/nginx/html/
+#12 CACHED
+
+#13 [backend internal] load build context
+#13 transferring context: 63B done
+#13 DONE 0.0s
+
+#14 [backend 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#14 CACHED
+
+#15 [backend 3/6] COPY requirements.txt .
+#15 CACHED
+
+#16 [backend 5/6] COPY app.py .
+#16 CACHED
+
+#17 [backend 2/6] WORKDIR /app
+#17 CACHED
+
+#18 [backend 6/6] RUN mkdir -p /data
+#18 CACHED
+
+#19 [backend] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:637173d51533724cf89fc59016233cba3e80ee7fcb59d69d19a37b418ad293ce done
+#19 exporting config sha256:f215d1e12cd0b8abeea81eb57e3ee6d1e76b83adae4c21088476d0ce4d704c89 done
+#19 exporting attestation manifest sha256:80630d378c65e9bdd387e2ffb69d2f76674fa77ad1c9952ba15888683da4cbff
+#19 exporting attestation manifest sha256:80630d378c65e9bdd387e2ffb69d2f76674fa77ad1c9952ba15888683da4cbff 0.0s done
+#19 exporting manifest list sha256:2b29f50c4bb800fbe8a7d2dcbe5a6b0c467d0d196f72c999660b70323dca70e4 0.0s done
+#19 naming to docker.io/library/kantin-po-backend:latest done
+#19 unpacking to docker.io/library/kantin-po-backend:latest 0.0s done
+#19 DONE 0.1s
+
+#20 [nginx] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:83fe2a5ff263a5c89a6bd279e864d08f79f9de008e8373138871406310955a4d done
+#20 exporting config sha256:4d161d945053f3db5ba28b0782d19780fbf3ca105bc7735d350ef0aa61015370 done
+#20 exporting attestation manifest sha256:996545233d020d4c0f2af77074392ced929f4622acc16ccb6b6be8339443dfc9 0.0s done
+#20 exporting manifest list sha256:a78fb459bdcc7a84a437c9d57417e5b3a5e7a5372421564e6cf657d87e61da92 done
+#20 naming to docker.io/library/kantin-po-nginx:latest done
+#20 unpacking to docker.io/library/kantin-po-nginx:latest 0.0s done
+#20 DONE 0.1s
+
+#21 [nginx] resolving provenance for metadata file
+#21 DONE 0.0s
+
+#22 [backend] resolving provenance for metadata file
+#22 DONE 0.0s
+ Image kantin-po-backend:latest Built 
+ Image kantin-po-nginx:latest Built 
+ Container kantin-po-backend-1 Running 
+ Container kantin-po-nginx-1 Running 
+ Container kantin-po-backend-2 Stopping 
+ Container kantin-po-backend-2 Stopped 
+ Container kantin-po-backend-2 Removing 
+ Container kantin-po-backend-2 Removed 
+== [2/3] Menunggu Nginx mengenali 1 replika ==
+Replika yang menjawab lewat Nginx: 1 dari 1
+NAME                  IMAGE                                                                     COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+kantin-po-backend-1   sha256:3880f09a9d5aa1aeea43f30f692ae6141592b47f83711a068916c82e0c780445   "sh -c 'exec gunicor…"   backend   14 seconds ago   Up 13 seconds (healthy)   5000/tcp
+== [3/3] Menjalankan k6 (PEAK_VUS=100, label replika1) ==
+Dashboard live: buka http://localhost:5665 di browser selama tes berjalan
+ Image grafana/k6:latest Pulling 
+ 4f4fb700ef54 Pulling fs layer 0B
+ 2fdc73d4d0db Pulling fs layer 0B
+ b46f6d67c0bc Pulling fs layer 0B
+ 44136fa355b3 Already exists 0B
+ 4f4fb700ef54 Already exists 0B
+ ca3bf2ad0d23 Download complete 0B
+ b46f6d67c0bc Download complete 0B
+ b46f6d67c0bc Pull complete 0B
+ 2fdc73d4d0db Downloading 1.049MB
+ 2fdc73d4d0db Downloading 1.049MB
+ 2fdc73d4d0db Downloading 2.097MB
+ 2fdc73d4d0db Downloading 3.146MB
+ 2fdc73d4d0db Downloading 4.194MB
+ 2fdc73d4d0db Downloading 6.291MB
+ 2fdc73d4d0db Downloading 7.34MB
+ 2fdc73d4d0db Downloading 8.389MB
+ 2fdc73d4d0db Downloading 9.437MB
+ 2fdc73d4d0db Downloading 9.437MB
+ 2fdc73d4d0db Downloading 10.49MB
+ 2fdc73d4d0db Downloading 11.53MB
+ 2fdc73d4d0db Downloading 12.58MB
+ 2fdc73d4d0db Downloading 13.63MB
+ 2fdc73d4d0db Downloading 14.68MB
+ 2fdc73d4d0db Downloading 15.73MB
+ 2fdc73d4d0db Downloading 17.83MB
+ 2fdc73d4d0db Downloading 18.87MB
+ 2fdc73d4d0db Downloading 19.92MB
+ 2fdc73d4d0db Downloading 20.97MB
+ 2fdc73d4d0db Downloading 22.02MB
+ 2fdc73d4d0db Downloading 22.02MB
+ 2fdc73d4d0db Downloading 23.07MB
+ 2fdc73d4d0db Downloading 23.07MB
+ 2fdc73d4d0db Downloading 24.12MB
+ 2fdc73d4d0db Downloading 25.17MB
+ 2fdc73d4d0db Downloading 26.21MB
+ 2fdc73d4d0db Downloading 27.26MB
+ 2fdc73d4d0db Downloading 28.31MB
+ 2fdc73d4d0db Downloading 29.36MB
+ 2fdc73d4d0db Downloading 30.41MB
+ 2fdc73d4d0db Downloading 31.46MB
+ 2fdc73d4d0db Download complete 0B
+ 2fdc73d4d0db Extracting 1B
+ 2fdc73d4d0db Extracting 1B
+ 2fdc73d4d0db Extracting 1B
+ 4f4fb700ef54 Pull complete 0B
+ 2fdc73d4d0db Pull complete 0B
+ Image grafana/k6:latest Pulled 
+ Container kantin-po-k6-run-b05c5f0278d7 Creating 
+ Container kantin-po-k6-run-b05c5f0278d7 Created 
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/stress_test.js
+ web dashboard: http://127.0.0.1:5665
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 2m0s max duration (incl. graceful stop):
+              * default: Up to 100 looping VUs for 1m30s over 4 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+running (0m01.0s), 002/100 VUs, 13 complete and 0 interrupted iterations
+default   [   1% ] 002/100 VUs  0m01.0s/1m30.0s
+
+running (0m02.0s), 004/100 VUs, 44 complete and 0 interrupted iterations
+default   [   2% ] 004/100 VUs  0m02.0s/1m30.0s
+
+running (0m03.0s), 006/100 VUs, 93 complete and 0 interrupted iterations
+default   [   3% ] 006/100 VUs  0m03.0s/1m30.0s
+
+running (0m04.0s), 008/100 VUs, 159 complete and 0 interrupted iterations
+default   [   4% ] 008/100 VUs  0m04.0s/1m30.0s
+
+running (0m05.0s), 010/100 VUs, 244 complete and 0 interrupted iterations
+default   [   6% ] 010/100 VUs  0m05.0s/1m30.0s
+
+running (0m06.0s), 012/100 VUs, 350 complete and 0 interrupted iterations
+default   [   7% ] 012/100 VUs  0m06.0s/1m30.0s
+
+running (0m07.0s), 014/100 VUs, 472 complete and 0 interrupted iterations
+default   [   8% ] 014/100 VUs  0m07.0s/1m30.0s
+
+running (0m08.0s), 016/100 VUs, 606 complete and 0 interrupted iterations
+default   [   9% ] 016/100 VUs  0m08.0s/1m30.0s
+
+running (0m09.0s), 018/100 VUs, 760 complete and 0 interrupted iterations
+default   [  10% ] 018/100 VUs  0m09.0s/1m30.0s
+
+running (0m10.0s), 020/100 VUs, 936 complete and 0 interrupted iterations
+default   [  11% ] 020/100 VUs  0m10.0s/1m30.0s
+
+running (0m11.0s), 022/100 VUs, 1132 complete and 0 interrupted iterations
+default   [  12% ] 022/100 VUs  0m11.0s/1m30.0s
+
+running (0m12.0s), 024/100 VUs, 1341 complete and 0 interrupted iterations
+default   [  13% ] 024/100 VUs  0m12.0s/1m30.0s
+
+running (0m13.0s), 026/100 VUs, 1565 complete and 0 interrupted iterations
+default   [  14% ] 026/100 VUs  0m13.0s/1m30.0s
+
+running (0m14.0s), 028/100 VUs, 1793 complete and 0 interrupted iterations
+default   [  16% ] 028/100 VUs  0m14.0s/1m30.0s
+
+running (0m15.0s), 029/100 VUs, 2051 complete and 0 interrupted iterations
+default   [  17% ] 029/100 VUs  0m15.0s/1m30.0s
+
+running (0m16.0s), 032/100 VUs, 2300 complete and 0 interrupted iterations
+default   [  18% ] 032/100 VUs  0m16.0s/1m30.0s
+
+running (0m17.0s), 034/100 VUs, 2541 complete and 0 interrupted iterations
+default   [  19% ] 034/100 VUs  0m17.0s/1m30.0s
+
+running (0m18.0s), 036/100 VUs, 2796 complete and 0 interrupted iterations
+default   [  20% ] 036/100 VUs  0m18.0s/1m30.0s
+
+running (0m19.0s), 039/100 VUs, 3057 complete and 0 interrupted iterations
+default   [  21% ] 039/100 VUs  0m19.0s/1m30.0s
+
+running (0m20.0s), 041/100 VUs, 3303 complete and 0 interrupted iterations
+default   [  22% ] 041/100 VUs  0m20.0s/1m30.0s
+
+running (0m21.0s), 043/100 VUs, 3529 complete and 0 interrupted iterations
+default   [  23% ] 043/100 VUs  0m21.0s/1m30.0s
+
+running (0m22.0s), 046/100 VUs, 3776 complete and 0 interrupted iterations
+default   [  24% ] 046/100 VUs  0m22.0s/1m30.0s
+
+running (0m23.0s), 048/100 VUs, 4013 complete and 0 interrupted iterations
+default   [  26% ] 048/100 VUs  0m23.0s/1m30.0s
+
+running (0m24.0s), 050/100 VUs, 4249 complete and 0 interrupted iterations
+default   [  27% ] 050/100 VUs  0m24.0s/1m30.0s
+
+running (0m25.0s), 053/100 VUs, 4493 complete and 0 interrupted iterations
+default   [  28% ] 053/100 VUs  0m25.0s/1m30.0s
+
+running (0m26.0s), 055/100 VUs, 4722 complete and 0 interrupted iterations
+default   [  29% ] 055/100 VUs  0m26.0s/1m30.0s
+
+running (0m27.0s), 057/100 VUs, 4964 complete and 0 interrupted iterations
+default   [  30% ] 057/100 VUs  0m27.0s/1m30.0s
+
+running (0m28.0s), 060/100 VUs, 5206 complete and 0 interrupted iterations
+default   [  31% ] 060/100 VUs  0m28.0s/1m30.0s
+
+running (0m29.0s), 062/100 VUs, 5444 complete and 0 interrupted iterations
+default   [  32% ] 062/100 VUs  0m29.0s/1m30.0s
+
+running (0m30.0s), 064/100 VUs, 5688 complete and 0 interrupted iterations
+default   [  33% ] 064/100 VUs  0m30.0s/1m30.0s
+
+running (0m31.0s), 067/100 VUs, 5925 complete and 0 interrupted iterations
+default   [  34% ] 067/100 VUs  0m31.0s/1m30.0s
+
+running (0m32.0s), 069/100 VUs, 6160 complete and 0 interrupted iterations
+default   [  36% ] 069/100 VUs  0m32.0s/1m30.0s
+
+running (0m33.0s), 071/100 VUs, 6400 complete and 0 interrupted iterations
+default   [  37% ] 071/100 VUs  0m33.0s/1m30.0s
+
+running (0m34.0s), 074/100 VUs, 6639 complete and 0 interrupted iterations
+default   [  38% ] 074/100 VUs  0m34.0s/1m30.0s
+
+running (0m35.0s), 076/100 VUs, 6887 complete and 0 interrupted iterations
+default   [  39% ] 076/100 VUs  0m35.0s/1m30.0s
+
+running (0m36.0s), 078/100 VUs, 7121 complete and 0 interrupted iterations
+default   [  40% ] 078/100 VUs  0m36.0s/1m30.0s
+
+running (0m37.0s), 081/100 VUs, 7364 complete and 0 interrupted iterations
+default   [  41% ] 081/100 VUs  0m37.0s/1m30.0s
+
+running (0m38.0s), 083/100 VUs, 7603 complete and 0 interrupted iterations
+default   [  42% ] 083/100 VUs  0m38.0s/1m30.0s
+
+running (0m39.0s), 085/100 VUs, 7852 complete and 0 interrupted iterations
+default   [  43% ] 085/100 VUs  0m39.0s/1m30.0s
+
+running (0m40.0s), 088/100 VUs, 8096 complete and 0 interrupted iterations
+default   [  44% ] 088/100 VUs  0m40.0s/1m30.0s
+
+running (0m41.0s), 090/100 VUs, 8327 complete and 0 interrupted iterations
+default   [  46% ] 090/100 VUs  0m41.0s/1m30.0s
+
+running (0m42.0s), 092/100 VUs, 8571 complete and 0 interrupted iterations
+default   [  47% ] 092/100 VUs  0m42.0s/1m30.0s
+
+running (0m43.0s), 095/100 VUs, 8793 complete and 0 interrupted iterations
+default   [  48% ] 095/100 VUs  0m43.0s/1m30.0s
+
+running (0m44.0s), 097/100 VUs, 9023 complete and 0 interrupted iterations
+default   [  49% ] 097/100 VUs  0m44.0s/1m30.0s
+
+running (0m45.0s), 099/100 VUs, 9254 complete and 0 interrupted iterations
+default   [  50% ] 099/100 VUs  0m45.0s/1m30.0s
+
+running (0m46.0s), 100/100 VUs, 9486 complete and 0 interrupted iterations
+default   [  51% ] 100/100 VUs  0m46.0s/1m30.0s
+
+running (0m47.0s), 100/100 VUs, 9730 complete and 0 interrupted iterations
+default   [  52% ] 100/100 VUs  0m47.0s/1m30.0s
+
+running (0m48.0s), 100/100 VUs, 9975 complete and 0 interrupted iterations
+default   [  53% ] 100/100 VUs  0m48.0s/1m30.0s
+
+running (0m49.0s), 100/100 VUs, 10208 complete and 0 interrupted iterations
+default   [  54% ] 100/100 VUs  0m49.0s/1m30.0s
+
+running (0m50.0s), 100/100 VUs, 10456 complete and 0 interrupted iterations
+default   [  56% ] 100/100 VUs  0m50.0s/1m30.0s
+
+running (0m51.0s), 100/100 VUs, 10690 complete and 0 interrupted iterations
+default   [  57% ] 100/100 VUs  0m51.0s/1m30.0s
+
+running (0m52.0s), 100/100 VUs, 10932 complete and 0 interrupted iterations
+default   [  58% ] 100/100 VUs  0m52.0s/1m30.0s
+
+running (0m53.0s), 100/100 VUs, 11174 complete and 0 interrupted iterations
+default   [  59% ] 100/100 VUs  0m53.0s/1m30.0s
+
+running (0m54.0s), 100/100 VUs, 11405 complete and 0 interrupted iterations
+default   [  60% ] 100/100 VUs  0m54.0s/1m30.0s
+
+running (0m55.0s), 100/100 VUs, 11647 complete and 0 interrupted iterations
+default   [  61% ] 100/100 VUs  0m55.0s/1m30.0s
+
+running (0m56.0s), 100/100 VUs, 11881 complete and 0 interrupted iterations
+default   [  62% ] 100/100 VUs  0m56.0s/1m30.0s
+
+running (0m57.0s), 100/100 VUs, 12120 complete and 0 interrupted iterations
+default   [  63% ] 100/100 VUs  0m57.0s/1m30.0s
+
+running (0m58.0s), 100/100 VUs, 12365 complete and 0 interrupted iterations
+default   [  64% ] 100/100 VUs  0m58.0s/1m30.0s
+
+running (0m59.0s), 100/100 VUs, 12610 complete and 0 interrupted iterations
+default   [  66% ] 100/100 VUs  0m59.0s/1m30.0s
+
+running (1m00.0s), 100/100 VUs, 12862 complete and 0 interrupted iterations
+default   [  67% ] 100/100 VUs  1m00.0s/1m30.0s
+
+running (1m01.0s), 100/100 VUs, 13088 complete and 0 interrupted iterations
+default   [  68% ] 100/100 VUs  1m01.0s/1m30.0s
+
+running (1m02.0s), 100/100 VUs, 13331 complete and 0 interrupted iterations
+default   [  69% ] 100/100 VUs  1m02.0s/1m30.0s
+
+running (1m03.0s), 100/100 VUs, 13574 complete and 0 interrupted iterations
+default   [  70% ] 100/100 VUs  1m03.0s/1m30.0s
+
+running (1m04.0s), 100/100 VUs, 13805 complete and 0 interrupted iterations
+default   [  71% ] 100/100 VUs  1m04.0s/1m30.0s
+
+running (1m05.0s), 100/100 VUs, 14056 complete and 0 interrupted iterations
+default   [  72% ] 100/100 VUs  1m05.0s/1m30.0s
+
+running (1m06.0s), 100/100 VUs, 14290 complete and 0 interrupted iterations
+default   [  73% ] 100/100 VUs  1m06.0s/1m30.0s
+
+running (1m07.0s), 100/100 VUs, 14521 complete and 0 interrupted iterations
+default   [  74% ] 100/100 VUs  1m07.0s/1m30.0s
+
+running (1m08.0s), 100/100 VUs, 14756 complete and 0 interrupted iterations
+default   [  76% ] 100/100 VUs  1m08.0s/1m30.0s
+
+running (1m09.0s), 100/100 VUs, 15000 complete and 0 interrupted iterations
+default   [  77% ] 100/100 VUs  1m09.0s/1m30.0s
+
+running (1m10.0s), 100/100 VUs, 15238 complete and 0 interrupted iterations
+default   [  78% ] 100/100 VUs  1m10.0s/1m30.0s
+
+running (1m11.0s), 100/100 VUs, 15480 complete and 0 interrupted iterations
+default   [  79% ] 100/100 VUs  1m11.0s/1m30.0s
+
+running (1m12.0s), 100/100 VUs, 15705 complete and 0 interrupted iterations
+default   [  80% ] 100/100 VUs  1m12.0s/1m30.0s
+
+running (1m13.0s), 100/100 VUs, 15933 complete and 0 interrupted iterations
+default   [  81% ] 100/100 VUs  1m13.0s/1m30.0s
+
+running (1m14.0s), 100/100 VUs, 16166 complete and 0 interrupted iterations
+default   [  82% ] 100/100 VUs  1m14.0s/1m30.0s
+
+running (1m15.0s), 100/100 VUs, 16406 complete and 0 interrupted iterations
+default   [  83% ] 100/100 VUs  1m15.0s/1m30.0s
+
+running (1m16.0s), 095/100 VUs, 16648 complete and 0 interrupted iterations
+default   [  84% ] 095/100 VUs  1m16.0s/1m30.0s
+
+running (1m17.0s), 088/100 VUs, 16885 complete and 0 interrupted iterations
+default   [  86% ] 088/100 VUs  1m17.0s/1m30.0s
+
+running (1m18.0s), 082/100 VUs, 17136 complete and 0 interrupted iterations
+default   [  87% ] 082/100 VUs  1m18.0s/1m30.0s
+
+running (1m19.0s), 074/100 VUs, 17373 complete and 0 interrupted iterations
+default   [  88% ] 074/100 VUs  1m19.0s/1m30.0s
+
+running (1m20.0s), 068/100 VUs, 17625 complete and 0 interrupted iterations
+default   [  89% ] 068/100 VUs  1m20.0s/1m30.0s
+
+running (1m21.0s), 061/100 VUs, 17873 complete and 0 interrupted iterations
+default   [  90% ] 061/100 VUs  1m21.0s/1m30.0s
+
+running (1m22.0s), 055/100 VUs, 18125 complete and 0 interrupted iterations
+default   [  91% ] 055/100 VUs  1m22.0s/1m30.0s
+
+running (1m23.0s), 048/100 VUs, 18374 complete and 0 interrupted iterations
+default   [  92% ] 048/100 VUs  1m23.0s/1m30.0s
+
+running (1m24.0s), 041/100 VUs, 18615 complete and 0 interrupted iterations
+default   [  93% ] 041/100 VUs  1m24.0s/1m30.0s
+
+running (1m25.0s), 034/100 VUs, 18869 complete and 0 interrupted iterations
+default   [  94% ] 034/100 VUs  1m25.0s/1m30.0s
+
+running (1m26.0s), 027/100 VUs, 19134 complete and 0 interrupted iterations
+default   [  96% ] 027/100 VUs  1m26.0s/1m30.0s
+
+running (1m27.0s), 021/100 VUs, 19366 complete and 0 interrupted iterations
+default   [  97% ] 021/100 VUs  1m27.0s/1m30.0s
+
+running (1m28.0s), 015/100 VUs, 19531 complete and 0 interrupted iterations
+default   [  98% ] 015/100 VUs  1m28.0s/1m30.0s
+
+running (1m29.0s), 008/100 VUs, 19640 complete and 0 interrupted iterations
+default   [  99% ] 008/100 VUs  1m29.0s/1m30.0s
+
+running (1m30.0s), 001/100 VUs, 19686 complete and 0 interrupted iterations
+default   [ 100% ] 001/100 VUs  1m30.0s/1m30.0s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<300' p(95)=115.53ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 78748   874.568894/s
+    checks_succeeded...: 100.00% 78748 out of 78748
+    checks_failed......: 0.00%   0 out of 78748
+
+    ✓ health status 200
+    ✓ ada header X-Handled-By
+    ✓ menu status 200
+    ✓ orders status 200
+
+    HTTP
+    http_req_duration..............: avg=66.8ms   min=780.83µs med=77.53ms  max=195.57ms p(90)=110.49ms p(95)=115.53ms
+      { expected_response:true }...: avg=66.8ms   min=780.83µs med=77.53ms  max=195.57ms p(90)=110.49ms p(95)=115.53ms
+    http_req_failed................: 0.00%  0 out of 59061
+    http_reqs......................: 59061  655.92667/s
+
+    EXECUTION
+    iteration_duration.............: avg=301.12ms min=102.83ms med=334.49ms max=524.17ms p(90)=430.33ms p(95)=441.85ms
+    iterations.....................: 19687  218.642223/s
+    vus............................: 1      min=1          max=100
+    vus_max........................: 100    min=100        max=100
+
+    NETWORK
+    data_received..................: 45 MB  501 kB/s
+    data_sent......................: 3.9 MB 44 kB/s
+
+
+
+
+running (1m30.0s), 000/100 VUs, 19687 complete and 0 interrupted iterations
+default ✓ [ 100% ] 000/100 VUs  1m30s
+Selesai. File hasil: results/summary_replika1.json dan results/laporan_replika1.html
+[LULUS] File hasil k6 1 replika 
+>>> Skenario 2 replika (mulai 11:49:31)
+== [1/3] Scale backend menjadi 2 replika ==
+ Image kantin-po-backend:latest Building 
+ Image kantin-po-nginx:latest Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.02kB done
+#1 DONE 0.0s
+
+#2 [backend internal] load build definition from Dockerfile
+#2 DONE 0.0s
+
+#2 [backend internal] load build definition from Dockerfile
+#2 transferring dockerfile: 558B done
+#2 DONE 0.0s
+
+#3 [nginx internal] load build definition from Dockerfile
+#3 transferring dockerfile: 343B done
+#3 DONE 0.0s
+
+#4 [nginx internal] load metadata for docker.io/library/nginx:1.29-alpine
+#4 DONE 0.9s
+
+#5 [backend internal] load metadata for docker.io/library/python:3.12-slim
+#5 DONE 0.9s
+
+#6 [nginx internal] load .dockerignore
+#6 transferring context: 77B done
+#6 DONE 0.0s
+
+#7 [backend internal] load .dockerignore
+#7 transferring context: 64B done
+#7 DONE 0.0s
+
+#8 [nginx internal] load build context
+#8 transferring context: 203B done
+#8 DONE 0.0s
+
+#9 [nginx 1/3] FROM docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+#9 resolve docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de 0.0s done
+#9 DONE 0.0s
+
+#10 [nginx 2/3] COPY nginx/nginx.conf /etc/nginx/nginx.conf
+#10 CACHED
+
+#11 [nginx 3/3] COPY frontend/ /usr/share/nginx/html/
+#11 CACHED
+
+#12 [backend 1/6] FROM docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+#12 resolve docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 0.0s done
+#12 DONE 0.0s
+
+#13 [backend internal] load build context
+#13 transferring context: 63B done
+#13 DONE 0.0s
+
+#14 [backend 5/6] COPY app.py .
+#14 CACHED
+
+#15 [backend 3/6] COPY requirements.txt .
+#15 CACHED
+
+#16 [backend 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#16 CACHED
+
+#17 [backend 2/6] WORKDIR /app
+#17 CACHED
+
+#18 [backend 6/6] RUN mkdir -p /data
+#18 CACHED
+
+#19 [backend] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:637173d51533724cf89fc59016233cba3e80ee7fcb59d69d19a37b418ad293ce done
+#19 exporting config sha256:f215d1e12cd0b8abeea81eb57e3ee6d1e76b83adae4c21088476d0ce4d704c89 done
+#19 exporting attestation manifest sha256:f747fe3a14a71503e091bd59dd6d79004b3db2ac925d81ed40402ab91d00b338 0.0s done
+#19 exporting manifest list sha256:9a5bad77e814af52d821ad63756946b2dc39199f83224c88b9f198719f79351c 0.0s done
+#19 naming to docker.io/library/kantin-po-backend:latest done
+#19 unpacking to docker.io/library/kantin-po-backend:latest done
+#19 DONE 0.1s
+
+#20 [nginx] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:83fe2a5ff263a5c89a6bd279e864d08f79f9de008e8373138871406310955a4d done
+#20 exporting config sha256:4d161d945053f3db5ba28b0782d19780fbf3ca105bc7735d350ef0aa61015370 done
+#20 exporting attestation manifest sha256:36cbca12ab593d3d3609d8a4f53e93e86f1f90fa5eaba8f13fe02d6c326b633e 0.0s done
+#20 exporting manifest list sha256:853c4a3db1f6451d7fab8f18449c470a0a30924d676e041e81f4c8b103d05664 0.0s done
+#20 naming to docker.io/library/kantin-po-nginx:latest done
+#20 unpacking to docker.io/library/kantin-po-nginx:latest 0.0s done
+#20 DONE 0.1s
+
+#21 [nginx] resolving provenance for metadata file
+#21 DONE 0.0s
+
+#22 [backend] resolving provenance for metadata file
+#22 DONE 0.0s
+ Image kantin-po-backend:latest Built 
+ Image kantin-po-nginx:latest Built 
+ Container kantin-po-backend-1 Running 
+ Container kantin-po-nginx-1 Running 
+ Container kantin-po-backend-2 Creating 
+ Container kantin-po-backend-2 Created 
+ Container kantin-po-backend-2 Starting 
+ Container kantin-po-backend-2 Started 
+== [2/3] Menunggu Nginx mengenali 2 replika ==
+Replika yang menjawab lewat Nginx: 2 dari 2
+NAME                  IMAGE                                                                     COMMAND                  SERVICE   CREATED         STATUS                        PORTS
+kantin-po-backend-1   sha256:3880f09a9d5aa1aeea43f30f692ae6141592b47f83711a068916c82e0c780445   "sh -c 'exec gunicor…"   backend   2 minutes ago   Up About a minute (healthy)   5000/tcp
+kantin-po-backend-2   kantin-po-backend:latest                                                  "sh -c 'exec gunicor…"   backend   6 seconds ago   Up 5 seconds (healthy)        5000/tcp
+== [3/3] Menjalankan k6 (PEAK_VUS=100, label replika2) ==
+Dashboard live: buka http://localhost:5665 di browser selama tes berjalan
+ Container kantin-po-k6-run-720b1180215f Creating 
+ Container kantin-po-k6-run-720b1180215f Created 
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/stress_test.js
+ web dashboard: http://127.0.0.1:5665
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 2m0s max duration (incl. graceful stop):
+              * default: Up to 100 looping VUs for 1m30s over 4 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+running (0m01.0s), 002/100 VUs, 13 complete and 0 interrupted iterations
+default   [   1% ] 002/100 VUs  0m01.0s/1m30.0s
+
+running (0m02.0s), 004/100 VUs, 43 complete and 0 interrupted iterations
+default   [   2% ] 004/100 VUs  0m02.0s/1m30.0s
+
+running (0m03.0s), 006/100 VUs, 93 complete and 0 interrupted iterations
+default   [   3% ] 006/100 VUs  0m03.0s/1m30.0s
+
+running (0m04.0s), 008/100 VUs, 161 complete and 0 interrupted iterations
+default   [   4% ] 008/100 VUs  0m04.0s/1m30.0s
+
+running (0m05.0s), 010/100 VUs, 247 complete and 0 interrupted iterations
+default   [   6% ] 010/100 VUs  0m05.0s/1m30.0s
+
+running (0m06.0s), 012/100 VUs, 351 complete and 0 interrupted iterations
+default   [   7% ] 012/100 VUs  0m06.0s/1m30.0s
+
+running (0m07.0s), 014/100 VUs, 472 complete and 0 interrupted iterations
+default   [   8% ] 014/100 VUs  0m07.0s/1m30.0s
+
+running (0m08.0s), 016/100 VUs, 616 complete and 0 interrupted iterations
+default   [   9% ] 016/100 VUs  0m08.0s/1m30.0s
+
+running (0m09.0s), 018/100 VUs, 772 complete and 0 interrupted iterations
+default   [  10% ] 018/100 VUs  0m09.0s/1m30.0s
+
+running (0m10.0s), 020/100 VUs, 950 complete and 0 interrupted iterations
+default   [  11% ] 020/100 VUs  0m10.0s/1m30.0s
+
+running (0m11.0s), 022/100 VUs, 1144 complete and 0 interrupted iterations
+default   [  12% ] 022/100 VUs  0m11.0s/1m30.0s
+
+running (0m12.0s), 024/100 VUs, 1362 complete and 0 interrupted iterations
+default   [  13% ] 024/100 VUs  0m12.0s/1m30.0s
+
+running (0m13.0s), 026/100 VUs, 1592 complete and 0 interrupted iterations
+default   [  14% ] 026/100 VUs  0m13.0s/1m30.0s
+
+running (0m14.0s), 028/100 VUs, 1842 complete and 0 interrupted iterations
+default   [  16% ] 028/100 VUs  0m14.0s/1m30.0s
+
+running (0m15.0s), 029/100 VUs, 2113 complete and 0 interrupted iterations
+default   [  17% ] 029/100 VUs  0m15.0s/1m30.0s
+
+running (0m16.0s), 032/100 VUs, 2400 complete and 0 interrupted iterations
+default   [  18% ] 032/100 VUs  0m16.0s/1m30.0s
+
+running (0m17.0s), 034/100 VUs, 2711 complete and 0 interrupted iterations
+default   [  19% ] 034/100 VUs  0m17.0s/1m30.0s
+
+running (0m18.0s), 036/100 VUs, 3048 complete and 0 interrupted iterations
+default   [  20% ] 036/100 VUs  0m18.0s/1m30.0s
+
+running (0m19.0s), 039/100 VUs, 3401 complete and 0 interrupted iterations
+default   [  21% ] 039/100 VUs  0m19.0s/1m30.0s
+
+running (0m20.0s), 041/100 VUs, 3778 complete and 0 interrupted iterations
+default   [  22% ] 041/100 VUs  0m20.0s/1m30.0s
+
+running (0m21.0s), 043/100 VUs, 4176 complete and 0 interrupted iterations
+default   [  23% ] 043/100 VUs  0m21.0s/1m30.0s
+
+running (0m22.0s), 046/100 VUs, 4599 complete and 0 interrupted iterations
+default   [  24% ] 046/100 VUs  0m22.0s/1m30.0s
+
+running (0m23.0s), 048/100 VUs, 5041 complete and 0 interrupted iterations
+default   [  26% ] 048/100 VUs  0m23.0s/1m30.0s
+
+running (0m24.0s), 050/100 VUs, 5486 complete and 0 interrupted iterations
+default   [  27% ] 050/100 VUs  0m24.0s/1m30.0s
+
+running (0m25.0s), 053/100 VUs, 5948 complete and 0 interrupted iterations
+default   [  28% ] 053/100 VUs  0m25.0s/1m30.0s
+
+running (0m26.0s), 055/100 VUs, 6410 complete and 0 interrupted iterations
+default   [  29% ] 055/100 VUs  0m26.0s/1m30.0s
+
+running (0m27.0s), 057/100 VUs, 6854 complete and 0 interrupted iterations
+default   [  30% ] 057/100 VUs  0m27.0s/1m30.0s
+
+running (0m28.0s), 060/100 VUs, 7314 complete and 0 interrupted iterations
+default   [  31% ] 060/100 VUs  0m28.0s/1m30.0s
+
+running (0m29.0s), 062/100 VUs, 7766 complete and 0 interrupted iterations
+default   [  32% ] 062/100 VUs  0m29.0s/1m30.0s
+
+running (0m30.0s), 064/100 VUs, 8204 complete and 0 interrupted iterations
+default   [  33% ] 064/100 VUs  0m30.0s/1m30.0s
+
+running (0m31.0s), 067/100 VUs, 8654 complete and 0 interrupted iterations
+default   [  34% ] 067/100 VUs  0m31.0s/1m30.0s
+
+running (0m32.0s), 069/100 VUs, 9105 complete and 0 interrupted iterations
+default   [  36% ] 069/100 VUs  0m32.0s/1m30.0s
+
+running (0m33.0s), 071/100 VUs, 9553 complete and 0 interrupted iterations
+default   [  37% ] 071/100 VUs  0m33.0s/1m30.0s
+
+running (0m34.0s), 074/100 VUs, 9967 complete and 0 interrupted iterations
+default   [  38% ] 074/100 VUs  0m34.0s/1m30.0s
+
+running (0m35.0s), 076/100 VUs, 10398 complete and 0 interrupted iterations
+default   [  39% ] 076/100 VUs  0m35.0s/1m30.0s
+
+running (0m36.0s), 078/100 VUs, 10841 complete and 0 interrupted iterations
+default   [  40% ] 078/100 VUs  0m36.0s/1m30.0s
+
+running (0m37.0s), 081/100 VUs, 11287 complete and 0 interrupted iterations
+default   [  41% ] 081/100 VUs  0m37.0s/1m30.0s
+
+running (0m38.0s), 083/100 VUs, 11719 complete and 0 interrupted iterations
+default   [  42% ] 083/100 VUs  0m38.0s/1m30.0s
+
+running (0m39.0s), 085/100 VUs, 12170 complete and 0 interrupted iterations
+default   [  43% ] 085/100 VUs  0m39.0s/1m30.0s
+
+running (0m40.0s), 088/100 VUs, 12421 complete and 0 interrupted iterations
+default   [  44% ] 088/100 VUs  0m40.0s/1m30.0s
+
+running (0m41.0s), 090/100 VUs, 12666 complete and 0 interrupted iterations
+default   [  46% ] 090/100 VUs  0m41.0s/1m30.0s
+
+running (0m42.0s), 092/100 VUs, 12919 complete and 0 interrupted iterations
+default   [  47% ] 092/100 VUs  0m42.0s/1m30.0s
+
+running (0m43.0s), 095/100 VUs, 13156 complete and 0 interrupted iterations
+default   [  48% ] 095/100 VUs  0m43.0s/1m30.0s
+
+running (0m44.0s), 097/100 VUs, 13391 complete and 0 interrupted iterations
+default   [  49% ] 097/100 VUs  0m44.0s/1m30.0s
+
+running (0m45.0s), 099/100 VUs, 13625 complete and 0 interrupted iterations
+default   [  50% ] 099/100 VUs  0m45.0s/1m30.0s
+
+running (0m46.0s), 100/100 VUs, 13875 complete and 0 interrupted iterations
+default   [  51% ] 100/100 VUs  0m46.0s/1m30.0s
+
+running (0m47.0s), 100/100 VUs, 14098 complete and 0 interrupted iterations
+default   [  52% ] 100/100 VUs  0m47.0s/1m30.0s
+
+running (0m48.0s), 100/100 VUs, 14334 complete and 0 interrupted iterations
+default   [  53% ] 100/100 VUs  0m48.0s/1m30.0s
+
+running (0m49.0s), 100/100 VUs, 14573 complete and 0 interrupted iterations
+default   [  54% ] 100/100 VUs  0m49.0s/1m30.0s
+
+running (0m50.0s), 100/100 VUs, 14994 complete and 0 interrupted iterations
+default   [  56% ] 100/100 VUs  0m50.0s/1m30.0s
+
+running (0m51.0s), 100/100 VUs, 15439 complete and 0 interrupted iterations
+default   [  57% ] 100/100 VUs  0m51.0s/1m30.0s
+
+running (0m52.0s), 100/100 VUs, 15901 complete and 0 interrupted iterations
+default   [  58% ] 100/100 VUs  0m52.0s/1m30.0s
+
+running (0m53.0s), 100/100 VUs, 16345 complete and 0 interrupted iterations
+default   [  59% ] 100/100 VUs  0m53.0s/1m30.0s
+
+running (0m54.0s), 100/100 VUs, 16780 complete and 0 interrupted iterations
+default   [  60% ] 100/100 VUs  0m54.0s/1m30.0s
+
+running (0m55.0s), 100/100 VUs, 17205 complete and 0 interrupted iterations
+default   [  61% ] 100/100 VUs  0m55.0s/1m30.0s
+
+running (0m56.0s), 100/100 VUs, 17650 complete and 0 interrupted iterations
+default   [  62% ] 100/100 VUs  0m56.0s/1m30.0s
+
+running (0m57.0s), 100/100 VUs, 17926 complete and 0 interrupted iterations
+default   [  63% ] 100/100 VUs  0m57.0s/1m30.0s
+
+running (0m58.0s), 100/100 VUs, 18174 complete and 0 interrupted iterations
+default   [  64% ] 100/100 VUs  0m58.0s/1m30.0s
+
+running (0m59.0s), 100/100 VUs, 18418 complete and 0 interrupted iterations
+default   [  66% ] 100/100 VUs  0m59.0s/1m30.0s
+
+running (1m00.0s), 100/100 VUs, 18660 complete and 0 interrupted iterations
+default   [  67% ] 100/100 VUs  1m00.0s/1m30.0s
+
+running (1m01.0s), 100/100 VUs, 18896 complete and 0 interrupted iterations
+default   [  68% ] 100/100 VUs  1m01.0s/1m30.0s
+
+running (1m02.0s), 100/100 VUs, 19142 complete and 0 interrupted iterations
+default   [  69% ] 100/100 VUs  1m02.0s/1m30.0s
+
+running (1m03.0s), 100/100 VUs, 19380 complete and 0 interrupted iterations
+default   [  70% ] 100/100 VUs  1m03.0s/1m30.0s
+
+running (1m04.0s), 100/100 VUs, 19601 complete and 0 interrupted iterations
+default   [  71% ] 100/100 VUs  1m04.0s/1m30.0s
+
+running (1m05.0s), 100/100 VUs, 19830 complete and 0 interrupted iterations
+default   [  72% ] 100/100 VUs  1m05.0s/1m30.0s
+
+running (1m06.0s), 100/100 VUs, 20073 complete and 0 interrupted iterations
+default   [  73% ] 100/100 VUs  1m06.0s/1m30.0s
+
+running (1m07.0s), 100/100 VUs, 20310 complete and 0 interrupted iterations
+default   [  74% ] 100/100 VUs  1m07.0s/1m30.0s
+
+running (1m08.0s), 100/100 VUs, 20735 complete and 0 interrupted iterations
+default   [  76% ] 100/100 VUs  1m08.0s/1m30.0s
+
+running (1m09.0s), 100/100 VUs, 21176 complete and 0 interrupted iterations
+default   [  77% ] 100/100 VUs  1m09.0s/1m30.0s
+
+running (1m10.0s), 100/100 VUs, 21630 complete and 0 interrupted iterations
+default   [  78% ] 100/100 VUs  1m10.0s/1m30.0s
+
+running (1m11.0s), 100/100 VUs, 22062 complete and 0 interrupted iterations
+default   [  79% ] 100/100 VUs  1m11.0s/1m30.0s
+
+running (1m12.0s), 100/100 VUs, 22513 complete and 0 interrupted iterations
+default   [  80% ] 100/100 VUs  1m12.0s/1m30.0s
+
+running (1m13.0s), 100/100 VUs, 22963 complete and 0 interrupted iterations
+default   [  81% ] 100/100 VUs  1m13.0s/1m30.0s
+
+running (1m14.0s), 100/100 VUs, 23390 complete and 0 interrupted iterations
+default   [  82% ] 100/100 VUs  1m14.0s/1m30.0s
+
+running (1m15.0s), 100/100 VUs, 23816 complete and 0 interrupted iterations
+default   [  83% ] 100/100 VUs  1m15.0s/1m30.0s
+
+running (1m16.0s), 096/100 VUs, 24271 complete and 0 interrupted iterations
+default   [  84% ] 096/100 VUs  1m16.0s/1m30.0s
+
+running (1m17.0s), 088/100 VUs, 24709 complete and 0 interrupted iterations
+default   [  86% ] 088/100 VUs  1m17.0s/1m30.0s
+
+running (1m18.0s), 082/100 VUs, 25169 complete and 0 interrupted iterations
+default   [  87% ] 082/100 VUs  1m18.0s/1m30.0s
+
+running (1m19.0s), 074/100 VUs, 25610 complete and 0 interrupted iterations
+default   [  88% ] 074/100 VUs  1m19.0s/1m30.0s
+
+running (1m20.0s), 068/100 VUs, 26056 complete and 0 interrupted iterations
+default   [  89% ] 068/100 VUs  1m20.0s/1m30.0s
+
+running (1m21.0s), 062/100 VUs, 26485 complete and 0 interrupted iterations
+default   [  90% ] 062/100 VUs  1m21.0s/1m30.0s
+
+running (1m22.0s), 054/100 VUs, 26946 complete and 0 interrupted iterations
+default   [  91% ] 054/100 VUs  1m22.0s/1m30.0s
+
+running (1m23.0s), 048/100 VUs, 27426 complete and 0 interrupted iterations
+default   [  92% ] 048/100 VUs  1m23.0s/1m30.0s
+
+running (1m24.0s), 041/100 VUs, 27849 complete and 0 interrupted iterations
+default   [  93% ] 041/100 VUs  1m24.0s/1m30.0s
+
+running (1m25.0s), 034/100 VUs, 28210 complete and 0 interrupted iterations
+default   [  94% ] 034/100 VUs  1m25.0s/1m30.0s
+
+running (1m26.0s), 028/100 VUs, 28508 complete and 0 interrupted iterations
+default   [  96% ] 028/100 VUs  1m26.0s/1m30.0s
+
+running (1m27.0s), 021/100 VUs, 28744 complete and 0 interrupted iterations
+default   [  97% ] 021/100 VUs  1m27.0s/1m30.0s
+
+running (1m28.0s), 014/100 VUs, 28916 complete and 0 interrupted iterations
+default   [  98% ] 014/100 VUs  1m28.0s/1m30.0s
+
+running (1m29.0s), 008/100 VUs, 29021 complete and 0 interrupted iterations
+default   [  99% ] 008/100 VUs  1m29.0s/1m30.0s
+
+running (1m30.0s), 001/100 VUs, 29066 complete and 0 interrupted iterations
+default   [ 100% ] 001/100 VUs  1m30.0s/1m30.0s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<300' p(95)=108.42ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 116268  1290.826363/s
+    checks_succeeded...: 100.00% 116268 out of 116268
+    checks_failed......: 0.00%   0 out of 116268
+
+    ✓ health status 200
+    ✓ ada header X-Handled-By
+    ✓ menu status 200
+    ✓ orders status 200
+
+    HTTP
+    http_req_duration..............: avg=34.36ms  min=812.71µs med=3.94ms   max=175.97ms p(90)=101.04ms p(95)=108.42ms
+      { expected_response:true }...: avg=34.36ms  min=812.71µs med=3.94ms   max=175.97ms p(90)=101.04ms p(95)=108.42ms
+    http_req_failed................: 0.00%  0 out of 87201
+    http_reqs......................: 87201  968.119772/s
+
+    EXECUTION
+    iteration_duration.............: avg=203.78ms min=103.01ms med=162.92ms max=516.89ms p(90)=404.4ms  p(95)=421.95ms
+    iterations.....................: 29067  322.706591/s
+    vus............................: 1      min=1          max=100
+    vus_max........................: 100    min=100        max=100
+
+    NETWORK
+    data_received..................: 67 MB  740 kB/s
+    data_sent......................: 5.8 MB 64 kB/s
+
+
+
+
+running (1m30.1s), 000/100 VUs, 29067 complete and 0 interrupted iterations
+default ✓ [ 100% ] 000/100 VUs  1m30s
+Selesai. File hasil: results/summary_replika2.json dan results/laporan_replika2.html
+[LULUS] File hasil k6 2 replika 
+>>> Skenario 3 replika (mulai 11:51:10)
+== [1/3] Scale backend menjadi 3 replika ==
+ Image kantin-po-nginx:latest Building 
+ Image kantin-po-backend:latest Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.02kB done
+#1 DONE 0.0s
+
+#2 [nginx internal] load build definition from Dockerfile
+#2 transferring dockerfile: 343B done
+#2 DONE 0.0s
+
+#3 [backend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 558B done
+#3 DONE 0.0s
+
+#4 [backend internal] load metadata for docker.io/library/python:3.12-slim
+#4 ...
+
+#5 [nginx internal] load metadata for docker.io/library/nginx:1.29-alpine
+#5 DONE 0.9s
+
+#6 [nginx internal] load .dockerignore
+#6 transferring context: 77B done
+#6 DONE 0.0s
+
+#4 [backend internal] load metadata for docker.io/library/python:3.12-slim
+#4 DONE 0.9s
+
+#7 [nginx internal] load build context
+#7 transferring context: 203B done
+#7 DONE 0.0s
+
+#8 [backend internal] load .dockerignore
+#8 transferring context: 64B done
+#8 DONE 0.0s
+
+#9 [nginx 1/3] FROM docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+#9 resolve docker.io/library/nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de 0.0s done
+#9 DONE 0.0s
+
+#10 [nginx 2/3] COPY nginx/nginx.conf /etc/nginx/nginx.conf
+#10 CACHED
+
+#11 [nginx 3/3] COPY frontend/ /usr/share/nginx/html/
+#11 CACHED
+
+#12 [backend 1/6] FROM docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+#12 resolve docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 0.0s done
+#12 DONE 0.0s
+
+#13 [backend internal] load build context
+#13 transferring context: 63B done
+#13 DONE 0.0s
+
+#14 [backend 5/6] COPY app.py .
+#14 CACHED
+
+#15 [backend 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#15 CACHED
+
+#16 [backend 2/6] WORKDIR /app
+#16 CACHED
+
+#17 [backend 3/6] COPY requirements.txt .
+#17 CACHED
+
+#18 [backend 6/6] RUN mkdir -p /data
+#18 CACHED
+
+#19 [nginx] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:83fe2a5ff263a5c89a6bd279e864d08f79f9de008e8373138871406310955a4d done
+#19 exporting config sha256:4d161d945053f3db5ba28b0782d19780fbf3ca105bc7735d350ef0aa61015370 done
+#19 exporting attestation manifest sha256:19470f58f9e6bafa88e16f4c457a7017169b807de07bfb213e67fde1ed49f62d 0.0s done
+#19 exporting manifest list sha256:b5795d9c657088b80dc85632d7452bba12f332481be2e8fe1d1834863d5afcaa
+#19 exporting manifest list sha256:b5795d9c657088b80dc85632d7452bba12f332481be2e8fe1d1834863d5afcaa 0.0s done
+#19 naming to docker.io/library/kantin-po-nginx:latest done
+#19 unpacking to docker.io/library/kantin-po-nginx:latest 0.0s done
+#19 DONE 0.1s
+
+#20 [backend] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:637173d51533724cf89fc59016233cba3e80ee7fcb59d69d19a37b418ad293ce done
+#20 exporting config sha256:f215d1e12cd0b8abeea81eb57e3ee6d1e76b83adae4c21088476d0ce4d704c89 done
+#20 exporting attestation manifest sha256:4dc9f7669e6b2178da21b63f4d1247caa3c633d483bb7828eae8fe36c0a6af4e 0.0s done
+#20 exporting manifest list sha256:986450701d494f9d6d8454254e8b0406ac03be036183ff7153f959205fcb6fe2 0.0s done
+#20 naming to docker.io/library/kantin-po-backend:latest done
+#20 unpacking to docker.io/library/kantin-po-backend:latest 0.0s done
+#20 DONE 0.1s
+
+#21 [nginx] resolving provenance for metadata file
+#21 DONE 0.0s
+
+#22 [backend] resolving provenance for metadata file
+#22 DONE 0.0s
+ Image kantin-po-backend:latest Built 
+ Image kantin-po-nginx:latest Built 
+ Container kantin-po-nginx-1 Running 
+ Container kantin-po-backend-1 Running 
+ Container kantin-po-backend-2 Running 
+ Container kantin-po-backend-3 Creating 
+ Container kantin-po-backend-3 Created 
+ Container kantin-po-backend-3 Starting 
+ Container kantin-po-backend-3 Started 
+== [2/3] Menunggu Nginx mengenali 3 replika ==
+Replika yang menjawab lewat Nginx: 3 dari 3
+NAME                  IMAGE                                                                     COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+kantin-po-backend-1   sha256:3880f09a9d5aa1aeea43f30f692ae6141592b47f83711a068916c82e0c780445   "sh -c 'exec gunicor…"   backend   3 minutes ago        Up 3 minutes (healthy)        5000/tcp
+kantin-po-backend-2   sha256:9a5bad77e814af52d821ad63756946b2dc39199f83224c88b9f198719f79351c   "sh -c 'exec gunicor…"   backend   About a minute ago   Up About a minute (healthy)   5000/tcp
+kantin-po-backend-3   kantin-po-backend:latest                                                  "sh -c 'exec gunicor…"   backend   12 seconds ago       Up 12 seconds (healthy)       5000/tcp
+== [3/3] Menjalankan k6 (PEAK_VUS=100, label replika3) ==
+Dashboard live: buka http://localhost:5665 di browser selama tes berjalan
+ Container kantin-po-k6-run-b79b5801e184 Creating 
+ Container kantin-po-k6-run-b79b5801e184 Created 
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/stress_test.js
+ web dashboard: http://127.0.0.1:5665
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 2m0s max duration (incl. graceful stop):
+              * default: Up to 100 looping VUs for 1m30s over 4 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+running (0m01.0s), 002/100 VUs, 13 complete and 0 interrupted iterations
+default   [   1% ] 002/100 VUs  0m01.0s/1m30.0s
+
+running (0m02.0s), 004/100 VUs, 42 complete and 0 interrupted iterations
+default   [   2% ] 004/100 VUs  0m02.0s/1m30.0s
+
+running (0m03.0s), 006/100 VUs, 93 complete and 0 interrupted iterations
+default   [   3% ] 006/100 VUs  0m03.0s/1m30.0s
+
+running (0m04.0s), 008/100 VUs, 160 complete and 0 interrupted iterations
+default   [   4% ] 008/100 VUs  0m04.0s/1m30.0s
+
+running (0m05.0s), 010/100 VUs, 248 complete and 0 interrupted iterations
+default   [   6% ] 010/100 VUs  0m05.0s/1m30.0s
+
+running (0m06.0s), 012/100 VUs, 350 complete and 0 interrupted iterations
+default   [   7% ] 012/100 VUs  0m06.0s/1m30.0s
+
+running (0m07.0s), 014/100 VUs, 477 complete and 0 interrupted iterations
+default   [   8% ] 014/100 VUs  0m07.0s/1m30.0s
+
+running (0m08.0s), 016/100 VUs, 615 complete and 0 interrupted iterations
+default   [   9% ] 016/100 VUs  0m08.0s/1m30.0s
+
+running (0m09.0s), 018/100 VUs, 779 complete and 0 interrupted iterations
+default   [  10% ] 018/100 VUs  0m09.0s/1m30.0s
+
+running (0m10.0s), 020/100 VUs, 953 complete and 0 interrupted iterations
+default   [  11% ] 020/100 VUs  0m10.0s/1m30.0s
+
+running (0m11.0s), 022/100 VUs, 1154 complete and 0 interrupted iterations
+default   [  12% ] 022/100 VUs  0m11.0s/1m30.0s
+
+running (0m12.0s), 024/100 VUs, 1364 complete and 0 interrupted iterations
+default   [  13% ] 024/100 VUs  0m12.0s/1m30.0s
+
+running (0m13.0s), 026/100 VUs, 1600 complete and 0 interrupted iterations
+default   [  14% ] 026/100 VUs  0m13.0s/1m30.0s
+
+running (0m14.0s), 028/100 VUs, 1851 complete and 0 interrupted iterations
+default   [  16% ] 028/100 VUs  0m14.0s/1m30.0s
+
+running (0m15.0s), 029/100 VUs, 2121 complete and 0 interrupted iterations
+default   [  17% ] 029/100 VUs  0m15.0s/1m30.0s
+
+running (0m16.0s), 032/100 VUs, 2415 complete and 0 interrupted iterations
+default   [  18% ] 032/100 VUs  0m16.0s/1m30.0s
+
+running (0m17.0s), 034/100 VUs, 2722 complete and 0 interrupted iterations
+default   [  19% ] 034/100 VUs  0m17.0s/1m30.0s
+
+running (0m18.0s), 036/100 VUs, 3058 complete and 0 interrupted iterations
+default   [  20% ] 036/100 VUs  0m18.0s/1m30.0s
+
+running (0m19.0s), 039/100 VUs, 3415 complete and 0 interrupted iterations
+default   [  21% ] 039/100 VUs  0m19.0s/1m30.0s
+
+running (0m20.0s), 041/100 VUs, 3793 complete and 0 interrupted iterations
+default   [  22% ] 041/100 VUs  0m20.0s/1m30.0s
+
+running (0m21.0s), 043/100 VUs, 4195 complete and 0 interrupted iterations
+default   [  23% ] 043/100 VUs  0m21.0s/1m30.0s
+
+running (0m22.0s), 046/100 VUs, 4617 complete and 0 interrupted iterations
+default   [  24% ] 046/100 VUs  0m22.0s/1m30.0s
+
+running (0m23.0s), 048/100 VUs, 5066 complete and 0 interrupted iterations
+default   [  26% ] 048/100 VUs  0m23.0s/1m30.0s
+
+running (0m24.0s), 050/100 VUs, 5531 complete and 0 interrupted iterations
+default   [  27% ] 050/100 VUs  0m24.0s/1m30.0s
+
+running (0m25.0s), 053/100 VUs, 6022 complete and 0 interrupted iterations
+default   [  28% ] 053/100 VUs  0m25.0s/1m30.0s
+
+running (0m26.0s), 055/100 VUs, 6532 complete and 0 interrupted iterations
+default   [  29% ] 055/100 VUs  0m26.0s/1m30.0s
+
+running (0m27.0s), 057/100 VUs, 7057 complete and 0 interrupted iterations
+default   [  30% ] 057/100 VUs  0m27.0s/1m30.0s
+
+running (0m28.0s), 060/100 VUs, 7612 complete and 0 interrupted iterations
+default   [  31% ] 060/100 VUs  0m28.0s/1m30.0s
+
+running (0m29.0s), 062/100 VUs, 8188 complete and 0 interrupted iterations
+default   [  32% ] 062/100 VUs  0m29.0s/1m30.0s
+
+running (0m30.0s), 064/100 VUs, 8771 complete and 0 interrupted iterations
+default   [  33% ] 064/100 VUs  0m30.0s/1m30.0s
+
+running (0m31.0s), 067/100 VUs, 9366 complete and 0 interrupted iterations
+default   [  34% ] 067/100 VUs  0m31.0s/1m30.0s
+
+running (0m32.0s), 069/100 VUs, 9953 complete and 0 interrupted iterations
+default   [  36% ] 069/100 VUs  0m32.0s/1m30.0s
+
+running (0m33.0s), 071/100 VUs, 10561 complete and 0 interrupted iterations
+default   [  37% ] 071/100 VUs  0m33.0s/1m30.0s
+
+running (0m34.0s), 074/100 VUs, 11203 complete and 0 interrupted iterations
+default   [  38% ] 074/100 VUs  0m34.0s/1m30.0s
+
+running (0m35.0s), 076/100 VUs, 11843 complete and 0 interrupted iterations
+default   [  39% ] 076/100 VUs  0m35.0s/1m30.0s
+
+running (0m36.0s), 078/100 VUs, 12480 complete and 0 interrupted iterations
+default   [  40% ] 078/100 VUs  0m36.0s/1m30.0s
+
+running (0m37.0s), 081/100 VUs, 13090 complete and 0 interrupted iterations
+default   [  41% ] 081/100 VUs  0m37.0s/1m30.0s
+
+running (0m38.0s), 083/100 VUs, 13659 complete and 0 interrupted iterations
+default   [  42% ] 083/100 VUs  0m38.0s/1m30.0s
+
+running (0m39.0s), 085/100 VUs, 14281 complete and 0 interrupted iterations
+default   [  43% ] 085/100 VUs  0m39.0s/1m30.0s
+
+running (0m40.0s), 088/100 VUs, 14885 complete and 0 interrupted iterations
+default   [  44% ] 088/100 VUs  0m40.0s/1m30.0s
+
+running (0m41.0s), 090/100 VUs, 15513 complete and 0 interrupted iterations
+default   [  46% ] 090/100 VUs  0m41.0s/1m30.0s
+
+running (0m42.0s), 092/100 VUs, 16131 complete and 0 interrupted iterations
+default   [  47% ] 092/100 VUs  0m42.0s/1m30.0s
+
+running (0m43.0s), 095/100 VUs, 16755 complete and 0 interrupted iterations
+default   [  48% ] 095/100 VUs  0m43.0s/1m30.0s
+
+running (0m44.0s), 097/100 VUs, 17370 complete and 0 interrupted iterations
+default   [  49% ] 097/100 VUs  0m44.0s/1m30.0s
+
+running (0m45.0s), 099/100 VUs, 17981 complete and 0 interrupted iterations
+default   [  50% ] 099/100 VUs  0m45.0s/1m30.0s
+
+running (0m46.0s), 100/100 VUs, 18602 complete and 0 interrupted iterations
+default   [  51% ] 100/100 VUs  0m46.0s/1m30.0s
+
+running (0m47.0s), 100/100 VUs, 19235 complete and 0 interrupted iterations
+default   [  52% ] 100/100 VUs  0m47.0s/1m30.0s
+
+running (0m48.0s), 100/100 VUs, 19817 complete and 0 interrupted iterations
+default   [  53% ] 100/100 VUs  0m48.0s/1m30.0s
+
+running (0m49.0s), 100/100 VUs, 20390 complete and 0 interrupted iterations
+default   [  54% ] 100/100 VUs  0m49.0s/1m30.0s
+
+running (0m50.0s), 100/100 VUs, 20987 complete and 0 interrupted iterations
+default   [  56% ] 100/100 VUs  0m50.0s/1m30.0s
+
+running (0m51.0s), 100/100 VUs, 21592 complete and 0 interrupted iterations
+default   [  57% ] 100/100 VUs  0m51.0s/1m30.0s
+
+running (0m52.0s), 100/100 VUs, 22209 complete and 0 interrupted iterations
+default   [  58% ] 100/100 VUs  0m52.0s/1m30.0s
+
+running (0m53.0s), 100/100 VUs, 22826 complete and 0 interrupted iterations
+default   [  59% ] 100/100 VUs  0m53.0s/1m30.0s
+
+running (0m54.0s), 100/100 VUs, 23452 complete and 0 interrupted iterations
+default   [  60% ] 100/100 VUs  0m54.0s/1m30.0s
+
+running (0m55.0s), 100/100 VUs, 24046 complete and 0 interrupted iterations
+default   [  61% ] 100/100 VUs  0m55.0s/1m30.0s
+
+running (0m56.0s), 100/100 VUs, 24673 complete and 0 interrupted iterations
+default   [  62% ] 100/100 VUs  0m56.0s/1m30.0s
+
+running (0m57.0s), 100/100 VUs, 25304 complete and 0 interrupted iterations
+default   [  63% ] 100/100 VUs  0m57.0s/1m30.0s
+
+running (0m58.0s), 100/100 VUs, 25906 complete and 0 interrupted iterations
+default   [  64% ] 100/100 VUs  0m58.0s/1m30.0s
+
+running (0m59.0s), 100/100 VUs, 26533 complete and 0 interrupted iterations
+default   [  66% ] 100/100 VUs  0m59.0s/1m30.0s
+
+running (1m00.0s), 100/100 VUs, 27128 complete and 0 interrupted iterations
+default   [  67% ] 100/100 VUs  1m00.0s/1m30.0s
+
+running (1m01.0s), 100/100 VUs, 27734 complete and 0 interrupted iterations
+default   [  68% ] 100/100 VUs  1m01.0s/1m30.0s
+
+running (1m02.0s), 100/100 VUs, 28349 complete and 0 interrupted iterations
+default   [  69% ] 100/100 VUs  1m02.0s/1m30.0s
+
+running (1m03.0s), 100/100 VUs, 28944 complete and 0 interrupted iterations
+default   [  70% ] 100/100 VUs  1m03.0s/1m30.0s
+
+running (1m04.0s), 100/100 VUs, 29518 complete and 0 interrupted iterations
+default   [  71% ] 100/100 VUs  1m04.0s/1m30.0s
+
+running (1m05.0s), 100/100 VUs, 30092 complete and 0 interrupted iterations
+default   [  72% ] 100/100 VUs  1m05.0s/1m30.0s
+
+running (1m06.0s), 100/100 VUs, 30719 complete and 0 interrupted iterations
+default   [  73% ] 100/100 VUs  1m06.0s/1m30.0s
+
+running (1m07.0s), 100/100 VUs, 31348 complete and 0 interrupted iterations
+default   [  74% ] 100/100 VUs  1m07.0s/1m30.0s
+
+running (1m08.0s), 100/100 VUs, 31958 complete and 0 interrupted iterations
+default   [  76% ] 100/100 VUs  1m08.0s/1m30.0s
+
+running (1m09.0s), 100/100 VUs, 32557 complete and 0 interrupted iterations
+default   [  77% ] 100/100 VUs  1m09.0s/1m30.0s
+
+running (1m10.0s), 100/100 VUs, 33156 complete and 0 interrupted iterations
+default   [  78% ] 100/100 VUs  1m10.0s/1m30.0s
+
+running (1m11.0s), 100/100 VUs, 33758 complete and 0 interrupted iterations
+default   [  79% ] 100/100 VUs  1m11.0s/1m30.0s
+
+running (1m12.0s), 100/100 VUs, 34364 complete and 0 interrupted iterations
+default   [  80% ] 100/100 VUs  1m12.0s/1m30.0s
+
+running (1m13.0s), 100/100 VUs, 34988 complete and 0 interrupted iterations
+default   [  81% ] 100/100 VUs  1m13.0s/1m30.0s
+
+running (1m14.0s), 100/100 VUs, 35605 complete and 0 interrupted iterations
+default   [  82% ] 100/100 VUs  1m14.0s/1m30.0s
+
+running (1m15.0s), 100/100 VUs, 36229 complete and 0 interrupted iterations
+default   [  83% ] 100/100 VUs  1m15.0s/1m30.0s
+
+running (1m16.0s), 094/100 VUs, 36827 complete and 0 interrupted iterations
+default   [  84% ] 094/100 VUs  1m16.0s/1m30.0s
+
+running (1m17.0s), 087/100 VUs, 37449 complete and 0 interrupted iterations
+default   [  86% ] 087/100 VUs  1m17.0s/1m30.0s
+
+running (1m18.0s), 081/100 VUs, 38052 complete and 0 interrupted iterations
+default   [  87% ] 081/100 VUs  1m18.0s/1m30.0s
+
+running (1m19.0s), 074/100 VUs, 38611 complete and 0 interrupted iterations
+default   [  88% ] 074/100 VUs  1m19.0s/1m30.0s
+
+running (1m20.0s), 068/100 VUs, 39203 complete and 0 interrupted iterations
+default   [  89% ] 068/100 VUs  1m20.0s/1m30.0s
+
+running (1m21.0s), 061/100 VUs, 39796 complete and 0 interrupted iterations
+default   [  90% ] 061/100 VUs  1m21.0s/1m30.0s
+
+running (1m22.0s), 054/100 VUs, 40337 complete and 0 interrupted iterations
+default   [  91% ] 054/100 VUs  1m22.0s/1m30.0s
+
+running (1m23.0s), 047/100 VUs, 40828 complete and 0 interrupted iterations
+default   [  92% ] 047/100 VUs  1m23.0s/1m30.0s
+
+running (1m24.0s), 041/100 VUs, 41257 complete and 0 interrupted iterations
+default   [  93% ] 041/100 VUs  1m24.0s/1m30.0s
+
+running (1m25.0s), 034/100 VUs, 41616 complete and 0 interrupted iterations
+default   [  94% ] 034/100 VUs  1m25.0s/1m30.0s
+
+running (1m26.0s), 027/100 VUs, 41914 complete and 0 interrupted iterations
+default   [  96% ] 027/100 VUs  1m26.0s/1m30.0s
+
+running (1m27.0s), 021/100 VUs, 42146 complete and 0 interrupted iterations
+default   [  97% ] 021/100 VUs  1m27.0s/1m30.0s
+
+running (1m28.0s), 014/100 VUs, 42319 complete and 0 interrupted iterations
+default   [  98% ] 014/100 VUs  1m28.0s/1m30.0s
+
+running (1m29.0s), 007/100 VUs, 42427 complete and 0 interrupted iterations
+default   [  99% ] 007/100 VUs  1m29.0s/1m30.0s
+
+running (1m30.0s), 001/100 VUs, 42469 complete and 0 interrupted iterations
+default   [ 100% ] 001/100 VUs  1m30.0s/1m30.0s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<300' p(95)=59.56ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 169880  1887.035919/s
+    checks_succeeded...: 100.00% 169880 out of 169880
+    checks_failed......: 0.00%   0 out of 169880
+
+    ✓ health status 200
+    ✓ ada header X-Handled-By
+    ✓ menu status 200
+    ✓ orders status 200
+
+    HTTP
+    http_req_duration..............: avg=12.92ms  min=70.54µs  med=1.94ms   max=170.36ms p(90)=53.79ms  p(95)=59.56ms 
+      { expected_response:true }...: avg=12.92ms  min=70.54µs  med=1.94ms   max=170.36ms p(90)=53.79ms  p(95)=59.56ms 
+    http_req_failed................: 0.00%  0 out of 127410
+    http_reqs......................: 127410 1415.27694/s
+
+    EXECUTION
+    iteration_duration.............: avg=139.44ms min=103.26ms med=117.68ms max=350.99ms p(90)=207.59ms p(95)=223.18ms
+    iterations.....................: 42470  471.75898/s
+    vus............................: 1      min=1           max=100
+    vus_max........................: 100    min=100         max=100
+
+    NETWORK
+    data_received..................: 97 MB  1.1 MB/s
+    data_sent......................: 8.5 MB 94 kB/s
+
+
+
+
+running (1m30.0s), 000/100 VUs, 42470 complete and 0 interrupted iterations
+default ✓ [ 100% ] 000/100 VUs  1m30s
+Selesai. File hasil: results/summary_replika3.json dan results/laporan_replika3.html
+[LULUS] File hasil k6 3 replika 
+
+Tabel perbandingan:
+| Replika backend | VU puncak | Total request | RPS (req/s) | Avg (ms) | p(95) (ms) | Error (%) | p95 < 300 ms | Error < 1% | Kenaikan RPS vs 1 replika |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 100 | 59,061 | 655.93 | 66.80 | 115.53 | 0.00 | LULUS | LULUS | 1.00x |
+| 2 | 100 | 87,201 | 968.12 | 34.37 | 108.43 | 0.00 | LULUS | LULUS | 1.48x |
+| 3 | 100 | 127,410 | 1415.28 | 12.93 | 59.56 | 0.00 | LULUS | LULUS | 2.16x |
+
+Tabel disimpan ke results/tabel_k6.md
+
+==================================================================
+ RINGKASAN
+==================================================================
+Pemeriksaan LULUS: 28
+Pemeriksaan GAGAL: 0
+Log lengkap: results/log_uji_lengkap.txt
